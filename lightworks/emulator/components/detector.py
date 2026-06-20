@@ -18,7 +18,7 @@ efficiency, dark counts and non-photon number resolving detectors.
 """
 
 from numbers import Number
-from random import random, seed
+import numpy as np
 
 from lightworks.sdk.state import State
 
@@ -52,6 +52,7 @@ class Detector:
         self.efficiency = efficiency
         self.p_dark = p_dark
         self.photon_counting = photon_counting
+        self.__rng = np.random.default_rng()
 
     def __str__(self) -> str:
         return (
@@ -121,12 +122,12 @@ class Detector:
         if self.efficiency < 1:
             for mode, n in enumerate(in_state):
                 for _ in range(n):
-                    if random() > self.efficiency:
+                    if self.__rng.random() > self.efficiency:
                         output[mode] -= 1
         # Then include dark counts
         if self.p_dark > 0:
             for mode in range(len(in_state)):
-                if random() < self.p_dark:
+                if self.__rng.random() < self.p_dark:
                     output[mode] += 1
         # Also account for non-photon counting detectors
         if not self.photon_counting:
@@ -138,4 +139,8 @@ class Detector:
         """
         Set the random seed for the detector to produce repeatable results.
         """
-        seed(r_seed)
+        # Convert float to int if needed for rng seed
+        seed_int = None
+        if r_seed is not None:
+            seed_int = int(r_seed)
+        self.__rng = np.random.default_rng(seed_int)
